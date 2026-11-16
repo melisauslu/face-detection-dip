@@ -4,3 +4,7 @@ venv/
 __pycache__/
 data/raw/
 data/images/
+data/labels/
+results/
+selfie.*
+test.*
