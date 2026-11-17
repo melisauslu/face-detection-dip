@@ -147,6 +147,37 @@ def quality_vs_f1(summary, stats):
     q.round(2).to_csv(C.RESULTS_DIR / "image_quality_by_version.csv")
 
 
+def error_map(per_image):
+    """Her görüntünün her deneydeki FP / FN sayısı (hata haritası)."""
+    from matplotlib.colors import ListedColormap
+    order = {c: i for i, c in enumerate(C.CONDITIONS)}
+    imgs = sorted(per_image.image.unique(), key=lambda s: (order.get(s.split("_")[0], 99), s))
+    dets = list(per_image.detector.unique())
+    cols = [(d, v) for d in dets for v in C.VERSIONS]
+    err = np.zeros((len(imgs), len(cols)))
+    lab = [[""] * len(cols) for _ in imgs]
+    for j, (det, ver) in enumerate(cols):
+        for i, im in enumerate(imgs):
+            r = per_image[(per_image.detector == det) & (per_image.version == ver) & (per_image.image == im)].iloc[0]
+            err[i, j] = r.FP + r.FN
+            lab[i][j] = f"{int(r.FP)}/{int(r.FN)}" if r.FP + r.FN else "OK"
+    cmap = ListedColormap(["#FFFFFF", "#FBE3C8", "#F4B183", "#E07B53", "#C44E52", "#8E2A2E"])
+    fig, ax = plt.subplots(figsize=(9, 10.5))
+    ax.imshow(np.minimum(err, 5), cmap=cmap, vmin=0, vmax=5, aspect="auto")
+    for i in range(len(imgs)):
+        for j in range(len(cols)):
+            ax.text(j, i, lab[i][j], ha="center", va="center", fontsize=9,
+                    color="white" if err[i, j] >= 4 else "#222")
+    short = {"ham": "Ham", "parlaklik_kontrast": "Parl./kont.", "hist_esitleme": "Hist. eşit.", "clahe": "CLAHE"}
+    ax.set_xticks(range(len(cols)), [f"{d}\n{short[v]}" for d, v in cols], fontsize=9)
+    ax.set_yticks(range(len(imgs)), [s.rsplit(".", 1)[0] for s in imgs], fontsize=9)
+    ax.xaxis.tick_top()
+    ax.axvline(len(C.VERSIONS) - 0.5, color="#333", lw=2)
+    ax.set_title("Görüntü bazında hatalar (hücre: FP / FN, OK = hatasız)", fontsize=11, pad=40)
+    fig.tight_layout()
+    fig.savefig(FIG / "error_map.png", dpi=140)
+    plt.close(fig)
+
 def montages(per_image):
     """Her koşuldan ilk görüntü (satır) x 4 sürüm (sütun), kutular çizili."""
     for det in per_image.detector.unique():
@@ -180,6 +211,7 @@ def main():
     fp_fn_haar(summary)
     timing(summary)
     quality_vs_f1(summary, stats)
+    error_map(per_image)
     montages(per_image)
     print(f"Grafikler: {FIG}")
     print(f"Montajlar: {C.RESULTS_DIR / 'vis'}")
