@@ -8,17 +8,17 @@ from pathlib import Path
 
 
 STEPS = [
-    ("Fotoğraf çekimi (≥15)\nNormal / Düşük ışık / Zorlayıcı", "#dbe8f8"),
-    ("Hazırlama (prepare_images.py)\nYön düzeltme, 1280 px, EXIF silme", "#dbe8f8"),
-    ("Etiketleme (annotate.py)\nReferans kutular → labels.json", "#dbe8f8"),
-    ("Görüntü iyileştirme (enhancement.py)", "#fde3d6"),
+    ("Fotoğraf çekimi (data/raw)\nNormal ışık / Düşük ışık / Küçük yüz", "#dbe8f8"),
+    ("Hazırlama (prepare_dataset.py)\nYön düzeltme, 1280 px, EXIF silme → data/images", "#dbe8f8"),
+    ("Etiketleme (label_tool.py)\nReferans kutular → data/labels/*.txt", "#dbe8f8"),
+    ("Görüntü iyileştirme (enhance.py)", "#fde3d6"),
     ("Yüz tespiti (detectors.py)", "#d4f0e5"),
     ("Değerlendirme (metrics.py)\nIoU ≥ 0,50 bire bir eşleştirme", "#fbecc8"),
-    ("Sonuçlar\nTP, FP, FN, Precision, Recall, F1, MAE, süre", "#fbecc8"),
+    ("Sonuçlar (run_experiments.py → results/)\nTP, FP, FN, Precision, Recall, F1, MAE, süre", "#fbecc8"),
     ("Tablolar + şekiller (make_figures.py)\n→ Word raporu", "#eeeeee"),
 ]
-BRANCH = {3: ["Ham", "Parlaklık /\nKontrast", "Histogram\nEşitleme (elle)", "CLAHE"],
-          4: ["Haar Cascade\n(Viola-Jones)", "YOLOv8n-face"]}
+BRANCH = {3: ["Ham", "Parlaklık /\nKontrast (elle)", "Histogram\nEşitleme (elle)", "CLAHE"],
+          4: ["Haar Cascade\n(Viola-Jones)", "YOLOv11n-face"]}
 
 
 def main():
