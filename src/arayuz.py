@@ -73,8 +73,12 @@ def imwrite_any(path: Path, img) -> bool:
     return ok
 
 
+# Arayüzün açabildiği uzantılar (JFIF = JPEG'in farklı uzantılı hali; OpenCV hepsini okur)
+UI_EXTS = {e.lower() for e in IMAGE_EXTS} | {".jfif", ".jpe", ".bmp", ".webp"}
+
+
 def is_image(p: Path) -> bool:
-    return p.is_file() and p.suffix.lower() in ({e.lower() for e in IMAGE_EXTS} | {".bmp"})
+    return p.is_file() and p.suffix.lower() in UI_EXTS
 
 
 def folder_images(folder: Path):
@@ -327,7 +331,8 @@ class App:
         """Bir veya birden fazla fotoğraf seçilebilir (Ctrl / Shift ile)."""
         start = C.IMAGES_DIR if C.IMAGES_DIR.exists() else C.ROOT
         names = filedialog.askopenfilenames(initialdir=start, title="Fotoğraf seçin (birden fazla seçebilirsiniz)",
-                                            filetypes=[("Görüntüler", "*.jpg *.jpeg *.png *.bmp *.JPG *.JPEG *.PNG"),
+                                            filetypes=[("Görüntüler", "*.jpg *.jpeg *.jfif *.jpe *.png *.bmp *.webp "
+                                                                     "*.JPG *.JPEG *.JFIF *.PNG *.WEBP"),
                                                        ("Tümü", "*.*")])
         if names:
             self.set_files([Path(n) for n in self.root.tk.splitlist(names)])
@@ -340,7 +345,7 @@ class App:
             p = Path(n)
             paths += folder_images(p) if p.is_dir() else ([p] if is_image(p) else [])
         if not paths:
-            messagebox.showwarning("Desteklenmeyen dosya", "Lütfen JPG / PNG / BMP fotoğraf veya klasör bırakın.")
+            messagebox.showwarning("Desteklenmeyen dosya", "Lütfen JPG / JFIF / PNG / BMP / WEBP fotoğraf veya klasör bırakın.")
             return
         self.set_files(paths)
         return event.action
@@ -500,7 +505,7 @@ class App:
             sub = ("veya soldaki 'Fotoğraf Aç' düğmesini kullanın" if self.dnd
                    else "Soldaki 'Fotoğraf Aç' düğmesini kullanın  (sürükle-bırak için: pip install tkinterdnd2)")
             cv_.create_text(cx, cy + 32, text=sub, fill=MUTED, font=self.f["body"])
-            cv_.create_text(cx, cy + 56, text="JPG · PNG · BMP   —   birden fazla fotoğraf veya bir klasör",
+            cv_.create_text(cx, cy + 56, text="JPG · JFIF · PNG · BMP · WEBP   —   birden fazla fotoğraf veya bir klasör",
                             fill=MUTED, font=self.f["small"])
             return
         pad = 10
