@@ -96,7 +96,7 @@ python src/demo_metrics.py                             # IoU ve metrik hesabı �
 ```bash
 python src/arayuz.py
 ```
-Fotoğraf yükleyip dedektörü (Haar / YOLO / ikisi) ve görüntü sürümünü seçerek sonucu anında görmeyi sağlar. Haar (scaleFactor, minNeighbors, minSize), YOLO (conf, NMS IoU) ve iyileştirme (α, β, CLAHE clipLimit ve karo) parametreleri kaydırıcılarla değiştirilebilir; "Varsayılan ayarlar" rapordaki değerlere döner. Fotoğraf `data/images` içindeyse referans kutular da çizilir ve TP / FP / FN, Precision, Recall, F1 gösterilir. Arayüzdeki ayarlar `config.py`'yi değiştirmez. Tkinter Python ile birlikte gelir; ek kurulum gerekmez.
+Fotoğrafları pencereye sürükleyip bırakarak (bir veya birden fazla fotoğraf ya da bir klasör; `tkinterdnd2` paketi gerekir) veya "Fotoğraf Aç" ile yükleyip dedektörü (Haar / YOLO / ikisi) ve görüntü sürümünü seçerek sonucu anında görmeyi sağlar. Haar (scaleFactor, minNeighbors, minSize), YOLO (conf, NMS IoU) ve iyileştirme (α, β, CLAHE clipLimit ve karo) parametreleri kaydırıcılarla değiştirilebilir; "Varsayılan ayarlar" rapordaki değerlere döner. Fotoğraf `data/images` içindeyse referans kutular da çizilir ve TP / FP / FN, Precision, Recall, F1 gösterilir. Arayüzdeki ayarlar `config.py`'yi değiştirmez. Tkinter Python ile birlikte gelir; ek kurulum gerekmez.
 
 Hoca bir parametreyi değiştirmek isterse yalnızca `src/config.py` düzenlenip ilgili betik yeniden çalıştırılır (ör. `HAAR_PARAMS["minNeighbors"]`, `YOLO_PARAMS["conf"]`).
 
