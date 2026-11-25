@@ -103,6 +103,10 @@ class App:
         self.result = None         # son sonuç görüntüsü (BGR)
         self.haar = self.yolo = None
         self._job = None
+        self.files, self.idx = [], 0   # gezilebilen fotoğraf listesi
+        # ← → tuşları: fotoğraf değiştir (kaydırıcı seçiliyken kaydırıcıyı oynatır, fotoğrafı değil)
+        root.bind("<Left>", lambda e: None if isinstance(e.widget, tk.Scale) else self.step(-1))
+        root.bind("<Right>", lambda e: None if isinstance(e.widget, tk.Scale) else self.step(1))
         self._build_ui()
         self.status.set("Modeller yükleniyor, lütfen bekleyin...")
         root.after(100, self._load_models)
@@ -198,11 +202,28 @@ class App:
 
     # ---------- dosya işlemleri
     def open_file(self):
+        """Bir veya birden fazla fotoğraf seçilebilir (Ctrl / Shift ile)."""
         start = C.IMAGES_DIR if C.IMAGES_DIR.exists() else C.ROOT
-        name = filedialog.askopenfilename(initialdir=start, title="Fotoğraf seçin",
-                                          filetypes=[("Görüntüler", "*.jpg *.jpeg *.png *.bmp"), ("Tümü", "*.*")])
-        if name:
-            self.load(Path(name))
+        names = filedialog.askopenfilenames(initialdir=start, title="Fotoğraf seçin (birden fazla seçebilirsiniz)",
+                                            filetypes=[("Görüntüler", "*.jpg *.jpeg *.png *.bmp *.JPG *.JPEG *.PNG"),
+                                                       ("Tümü", "*.*")])
+        if not names:
+            return
+        chosen = [Path(n) for n in self.root.tk.splitlist(names)]
+        if len(chosen) > 1:
+            self.files = sorted(chosen, key=lambda p: p.name.lower())
+            self.idx = self.files.index(chosen[0]) if chosen[0] in self.files else 0
+        else:                                   # tek fotoğraf: klasördeki diğerleri arasında gezilir
+            self.files = self._folder_images(chosen[0].parent) or chosen
+            same = [i for i, p in enumerate(self.files) if p.name.lower() == chosen[0].name.lower()]
+            self.idx = same[0] if same else 0
+        self.load(self.files[self.idx])
+
+    @staticmethod
+    def _folder_images(folder: Path):
+        exts = {e.lower() for e in IMAGE_EXTS} | {".bmp"}
+        return sorted((p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in exts),
+                      key=lambda p: p.name.lower())
 
     def load(self, path: Path):
         img = imread_any(path)
@@ -219,11 +240,11 @@ class App:
         self.schedule()
 
     def step(self, d):
-        if not self.path:
+        """Seçilen fotoğraflar (veya klasördekiler) arasında önceki / sonraki."""
+        if not self.files:
             return
-        files = sorted(p for p in self.path.parent.iterdir() if p.suffix.lower() in IMAGE_EXTS | {".bmp"})
-        if self.path in files:
-            self.load(files[(files.index(self.path) + d) % len(files)])
+        self.idx = (self.idx + d) % len(self.files)
+        self.load(self.files[self.idx])
 
     def save(self):
         if self.result is None:
@@ -265,7 +286,8 @@ class App:
         self.yolo.params = {"conf": self.p("conf"), "iou": self.p("nms"), "imgsz": C.YOLO_PARAMS["imgsz"]}
         chosen = {"ikisi": [self.haar, self.yolo], "haar": [self.haar], "yolo": [self.yolo]}[self.det.get()]
 
-        panels, lines = [], [f"{self.path.name}  |  {VERSIONS[version]}  |  iyileştirme {enh_ms:.0f} ms"]
+        counter = f"[{self.idx + 1}/{len(self.files)}]  " if self.files else ""
+        panels, lines = [], [f"{counter}{self.path.name}  |  {VERSIONS[version]}  |  iyileştirme {enh_ms:.0f} ms"]
         for det in chosen:
             t0 = time.perf_counter()
             preds, _ = det.detect(enhanced)
