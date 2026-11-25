@@ -35,7 +35,8 @@ Aynı fotoğraflar üzerinde klasik bir yüz dedektörü (Haar Cascade / Viola�
 │   ├── flowchart.py            akış şeması -> docs/akis_semasi.png
 │   ├── demo_detect.py          canlı gösterim: bir fotoğrafta iki dedektör
 │   ├── demo_enhance.py         canlı gösterim: 4 iyileştirme sürümü + histogramlar
-│   └── demo_metrics.py         canlı gösterim: IoU / TP / FP / FN / F1 örneği (fotoğraf gerekmez)
+│   ├── demo_metrics.py         canlı gösterim: IoU / TP / FP / FN / F1 örneği (fotoğraf gerekmez)
+│   └── arayuz.py               deneme arayüzü: fotoğraf yükle, ayarları değiştir, sonucu gör
 ├── results/                    deney çıktıları (CSV tablolar, şekiller, kutu çizili görüntüler)
 └── docs/akis_semasi.png        akış şeması
 ```
@@ -91,6 +92,12 @@ python src/demo_detect.py data/images/dusuk_04.jpg     # iki dedektör, yüz say
 python src/demo_enhance.py data/images/dusuk_04.jpg    # 4 iyileştirme sürümü ve histogramları
 python src/demo_metrics.py                             # IoU ve metrik hesabı örneği
 ```
+### Deneme arayüzü
+```bash
+python src/arayuz.py
+```
+Fotoğraf yükleyip dedektörü (Haar / YOLO / ikisi) ve görüntü sürümünü seçerek sonucu anında görmeyi sağlar. Haar (scaleFactor, minNeighbors, minSize), YOLO (conf, NMS IoU) ve iyileştirme (α, β, CLAHE clipLimit ve karo) parametreleri kaydırıcılarla değiştirilebilir; "Varsayılan ayarlar" rapordaki değerlere döner. Fotoğraf `data/images` içindeyse referans kutular da çizilir ve TP / FP / FN, Precision, Recall, F1 gösterilir. Arayüzdeki ayarlar `config.py`'yi değiştirmez. Tkinter Python ile birlikte gelir; ek kurulum gerekmez.
+
 Hoca bir parametreyi değiştirmek isterse yalnızca `src/config.py` düzenlenip ilgili betik yeniden çalıştırılır (ör. `HAAR_PARAMS["minNeighbors"]`, `YOLO_PARAMS["conf"]`).
 
 ## Kullanılan hazır modeller
