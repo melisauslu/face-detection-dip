@@ -1,68 +1,68 @@
-# Zorlu Görüntüleme Koşullarında Yüz Tespiti ve Kişi Sayma
+# Face Detection and Counting under Challenging Imaging Conditions
 
-**Klasik yöntem (Haar Cascade) ile YOLOv11n-face karşılaştırması** · Sayısal Görüntü İşleme dersi proje ödevi
+**Classical method (Haar Cascade) vs. YOLOv11n-face** · Digital Image Processing course project
 
-Hazırlayan: Melisa Uslu (Öğrenci No: …)
+Author: Melisa Uslu
 
-Bu projede 25 özgün fotoğraftaki 48 yüz, iki dedektörle ve dört farklı görüntü sürümüyle tespit edilip sayıldı. Amaç, aydınlatma koşullarının ve görüntü iyileştirme yöntemlerinin yüz tespit başarısını nasıl etkilediğini ölçmek ve şu soruya cevap aramak:
+This project detects and counts 48 faces in 25 original photos with two detectors and four image versions. The goal is to measure how lighting conditions and image enhancement affect face detection, and to answer one question:
 
-> **Görsel olarak daha iyi görünen bir görüntü her zaman daha yüksek yüz tespit başarısı sağlar mı?**
+> **Does an image that looks better to the human eye always give better face detection?**
 
 ---
 
-## Öne çıkan sonuçlar
+## Key results
 
-| Dedektör | Sürüm | TP | FP | FN | Precision | Recall | **F1** | MAE | Süre (ms) |
+| Detector | Version | TP | FP | FN | Precision | Recall | **F1** | MAE | Time (ms) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Haar | Ham | 29 | 26 | 19 | 0.527 | 0.604 | **0.563** | 1.08 | 221.5 |
-| Haar | Parlaklık / kontrast | 31 | 17 | 17 | 0.646 | 0.646 | **0.646** | 0.80 | 214.3 |
-| Haar | Histogram eşitleme | 34 | 29 | 14 | 0.540 | 0.708 | **0.613** | 1.16 | 313.7 |
+| Haar | Raw | 29 | 26 | 19 | 0.527 | 0.604 | **0.563** | 1.08 | 221.5 |
+| Haar | Brightness / contrast | 31 | 17 | 17 | 0.646 | 0.646 | **0.646** | 0.80 | 214.3 |
+| Haar | Histogram equalization | 34 | 29 | 14 | 0.540 | 0.708 | **0.613** | 1.16 | 313.7 |
 | Haar | CLAHE | 33 | 44 | 15 | 0.429 | 0.688 | **0.528** | 1.56 | 269.7 |
-| YOLO | Ham | 46 | 0 | 2 | 1.000 | 0.958 | **0.979** | 0.08 | 32.5 |
-| YOLO | Parlaklık / kontrast | 45 | 0 | 3 | 1.000 | 0.938 | **0.968** | 0.12 | 32.4 |
-| YOLO | Histogram eşitleme | 48 | 0 | 0 | 1.000 | 1.000 | **1.000** | 0.00 | 31.6 |
+| YOLO | Raw | 46 | 0 | 2 | 1.000 | 0.958 | **0.979** | 0.08 | 32.5 |
+| YOLO | Brightness / contrast | 45 | 0 | 3 | 1.000 | 0.938 | **0.968** | 0.12 | 32.4 |
+| YOLO | Histogram equalization | 48 | 0 | 0 | 1.000 | 1.000 | **1.000** | 0.00 | 31.6 |
 | YOLO | CLAHE | 48 | 0 | 0 | 1.000 | 1.000 | **1.000** | 0.00 | 27.6 |
 
-*25 fotoğraf, 48 referans yüz, IoU ≥ 0.50. Süre: yalnızca dedektörün ortalama çıkarım süresi, CPU.*
+*25 photos, 48 ground-truth faces, IoU ≥ 0.50. Time: mean detector inference time only, on CPU.*
 
-- **YOLO** bütün deneylerde daha başarılı (F1 0.968–1.000), hiç yanlış tespit yapmadı ve yaklaşık **7–10 kat daha hızlı**.
-- **Haar** özellikle küçük yüzlerde (ham F1 0.457) ve karanlıkta (Recall 0.50) zorlandı; yan dönük yüzleri büyük ölçüde kaçırdı.
-- **İyileştirmenin etkisi dedektöre bağlı.** Histogram eşitleme ve CLAHE, YOLO'nun karanlıkta kaçırdığı iki yüzü buldurdu. Haar'da ise kaçırılan yüzleri azaltırken duvar dokusunu ve sensör gürültüsünü de belirginleştirdi; yanlış tespitler 26'dan 44'e çıktı.
-- **Araştırma sorusunun cevabı: hayır.** En çok ayrıntıyı gösteren sürüm (CLAHE, entropi 7.20 bit) Haar'da en kötü sonucu, en az ayrıntılı sürüm (parlaklık/kontrast, 6.10 bit) en iyi sonucu verdi.
+- **YOLO** is better in every experiment (F1 0.968–1.000), produces no false positives and runs about **7–10× faster**.
+- **Haar** struggles most with small faces (raw F1 0.457) and low light (recall 0.50), and largely misses profile faces.
+- **The effect of enhancement depends on the detector.** Histogram equalization and CLAHE recovered the two faces YOLO missed in the darkest photos. For Haar they reduced missed faces but also amplified wall texture and sensor noise, raising false positives from 26 to 44.
+- **Answer to the research question: no.** The version with the most visible detail (CLAHE, entropy 7.20 bits) gave Haar's worst result; the version with the least detail (brightness/contrast, 6.10 bits) gave its best.
 
 ---
 
-## Yöntem
+## Method
 
 ```mermaid
 flowchart LR
-    A[Fotoğraflar<br/>data/raw] --> B[Hazırlama<br/>prepare_dataset.py]
-    B --> C[Etiketleme<br/>label_tool.py]
-    C --> D[İyileştirme<br/>ham · parlaklık/kontrast<br/>histogram eşitleme · CLAHE]
-    D --> E[Tespit<br/>Haar Cascade · YOLOv11n-face]
-    E --> F[Değerlendirme<br/>IoU ≥ 0.50, bire bir eşleştirme]
-    F --> G[Sonuçlar<br/>results/*.csv · figures/]
+    A[Photos<br/>data/raw] --> B[Preparation<br/>prepare_dataset.py]
+    B --> C[Labeling<br/>label_tool.py]
+    C --> D[Enhancement<br/>raw · brightness/contrast<br/>histogram eq. · CLAHE]
+    D --> E[Detection<br/>Haar Cascade · YOLOv11n-face]
+    E --> F[Evaluation<br/>IoU ≥ 0.50, one-to-one matching]
+    F --> G[Results<br/>results/*.csv · figures/]
 ```
 
-1. **Veri kümesi:** 25 özgün fotoğraf, üç koşul. Dosya adının ön eki koşulu belirtir.
+1. **Dataset:** 25 original photos in three conditions. The file name prefix gives the condition.
 
-   | Ön ek | Koşul | Fotoğraf | Yüz |
+   | Prefix | Condition | Photos | Faces |
    |---|---|---:|---:|
-   | `normal_` | Normal ışık | 11 | 20 |
-   | `dusuk_` | Düşük ışık | 7 | 14 |
-   | `kucuk_` | Zorlayıcı durum: küçük yüz | 7 | 14 |
+   | `normal_` | Normal light | 11 | 20 |
+   | `dusuk_` | Low light | 7 | 14 |
+   | `kucuk_` | Challenging case: small faces | 7 | 14 |
 
-2. **Hazırlama:** EXIF yönüne göre döndürme, uzun kenarı 1280 piksele küçültme, EXIF bilgilerini (konum, cihaz) silme.
-3. **Etiketleme:** Görünen her yüz, projeye özel araçla (`label_tool.py`) fareyle elle işaretlendi. Biçim: her satır bir yüz, `x1 y1 x2 y2` (piksel).
-4. **İyileştirme:** Parlaklık/kontrast ve histogram eşitleme hazır fonksiyon kullanılmadan yazıldı; CLAHE için OpenCV kullanıldı.
-5. **Tespit:** 2 dedektör × 4 sürüm = **8 kontrollü deney.** Fotoğraflar, etiketler ve parametreler bütün deneylerde aynı.
-6. **Değerlendirme:** Tahminler referans kutularla **IoU ≥ 0.50** koşulunda bire bir (açgözlü) eşleştirildi. TP, FP, FN, Precision, Recall, F1, sayma hatası (MAE) ve süre raporlandı.
+2. **Preparation:** rotate by EXIF orientation, resize the long side to 1280 px, remove EXIF metadata (location, device).
+3. **Labeling:** every visible face was boxed by hand with a project-specific tool (`label_tool.py`). Format: one face per line, `x1 y1 x2 y2` in pixels.
+4. **Enhancement:** brightness/contrast and histogram equalization are implemented from scratch; CLAHE uses OpenCV.
+5. **Detection:** 2 detectors × 4 versions = **8 controlled experiments.** Photos, labels and parameters are identical across experiments.
+6. **Evaluation:** predictions are matched one-to-one (greedy) to ground-truth boxes with **IoU ≥ 0.50**. TP, FP, FN, precision, recall, F1, counting error (MAE) and runtime are reported.
 
 ---
 
-## Kurulum
+## Installation
 
-Python 3.10 – 3.13 gerekir.
+Requires Python 3.10 – 3.13.
 
 ```bash
 python -m venv venv
@@ -71,144 +71,140 @@ venv\Scripts\activate            # Windows
 pip install -r requirements.txt
 ```
 
-> OpenCV 5.x'te Haar Cascade ana paketten çıkarıldığı için `requirements.txt` OpenCV'yi 4.x sürümüne sabitler.
+> OpenCV is pinned to 4.x in `requirements.txt` because Haar Cascade was removed from the main OpenCV 5.x package.
 
-### Veri hakkında not
+### About the data
 
-Gizlilik nedeniyle **fotoğraflar (`data/`) ve sonuç dosyaları (`results/`) bu depoda bulunmaz** (`.gitignore`). Deneyleri çalıştırmak için `data/images/` klasörüne fotoğrafları ve `data/labels/` klasörüne etiket dosyalarını koyun.
+For privacy, **the photos (`data/`) and result files (`results/`) are not included in this repository** (`.gitignore`). To run the experiments, place the photos in `data/images/` and the label files in `data/labels/`.
 
 ---
 
-## Çalıştırma
+## Usage
 
-Komutlar proje ana klasöründen çalıştırılır.
+Run all commands from the project root.
 
 ```bash
-python src/config.py             # model dosyaları yerinde mi kontrol et
-python src/run_experiments.py    # 8 deney -> results/*.csv, results/run_info.json, results/vis/
-python src/make_figures.py       # grafikler -> results/figures/
-python src/verify_hist_eq.py     # elle yazılan histogram eşitlemeyi cv2.equalizeHist ile karşılaştır
-python src/flowchart.py          # akış şeması -> docs/akis_semasi.png
+python src/config.py             # check that the model files are in place
+python src/run_experiments.py    # 8 experiments -> results/*.csv, results/run_info.json, results/vis/
+python src/make_figures.py       # figures -> results/figures/
+python src/verify_hist_eq.py     # compare the hand-written histogram equalization with cv2.equalizeHist
+python src/flowchart.py          # flowchart -> docs/akis_semasi.png
 ```
 
-Veri kümesini sıfırdan oluşturmak için:
+To build the dataset from scratch:
 
 ```bash
 python src/prepare_dataset.py    # data/raw -> data/images
-python src/label_tool.py         # yüzleri etiketle -> data/labels/
+python src/label_tool.py         # label faces -> data/labels/
 ```
 
-### Tek fotoğrafta deneme
+### Single-photo demos
 
 ```bash
-python src/demo_detect.py data/images/dusuk_04.jpg          # iki dedektör, yüz sayısı ve süre
-python src/demo_detect.py yeni_foto.jpg hepsi               # 4 sürüm × 2 dedektör
-python src/demo_enhance.py data/images/dusuk_04.jpg         # 4 sürüm ve histogramları
-python src/demo_metrics.py                                  # IoU ve metrik hesabı örneği
+python src/demo_detect.py data/images/dusuk_04.jpg          # both detectors, face count and time
+python src/demo_detect.py new_photo.jpg hepsi               # 4 versions × 2 detectors
+python src/demo_enhance.py data/images/dusuk_04.jpg         # 4 versions and their histograms
+python src/demo_metrics.py                                  # IoU and metric calculation example
 ```
 
-### Arayüz
+### GUI
 
 ```bash
 python src/arayuz.py
 ```
 
-Tkinter ile hazırlanmış masaüstü arayüzü:
+A Tkinter desktop interface:
 
-- Fotoğrafları **sürükleyip bırakarak** (bir veya birden fazla fotoğraf ya da bir klasör) veya "Fotoğraf Aç" ile yükleme. JPG, PNG, JFIF, BMP ve WEBP desteklenir.
-- Haar, YOLO veya ikisini yan yana çalıştırma; dört görüntü sürümü arasında geçiş.
-- Haar (scaleFactor, minNeighbors, minSize), YOLO (conf, NMS IoU) ve iyileştirme (α, β, CLAHE clipLimit ve karo) parametrelerini kaydırıcılarla değiştirme. "Varsayılan ayarlar" düğmesi rapordaki değerlere döner.
-- `data/images` içindeki etiketli fotoğraflarda referans kutuları çizme ve TP / FP / FN, Precision, Recall, F1 gösterme.
-- `←` `→` tuşlarıyla fotoğraflar arasında geçiş; sonucu PNG olarak kaydetme.
+- Load photos by **drag and drop** (one or more photos, or a folder) or with "Fotoğraf Aç". Supports JPG, PNG, JFIF, BMP and WEBP.
+- Run Haar, YOLO or both side by side; switch between the four image versions.
+- Adjust Haar (scaleFactor, minNeighbors, minSize), YOLO (conf, NMS IoU) and enhancement (α, β, CLAHE clip limit and tile size) parameters with sliders. "Varsayılan ayarlar" restores the values used in the report.
+- For labeled photos in `data/images`, draw the ground-truth boxes and show TP / FP / FN, precision, recall and F1.
+- Use `←` `→` to move between photos; save the result as PNG.
 
-Sürükle-bırak için `tkinterdnd2` paketi gerekir (`requirements.txt` içinde); paket yoksa arayüz "Fotoğraf Aç" düğmesiyle çalışmaya devam eder. Arayüzdeki ayarlar `config.py`'yi değiştirmez.
+Drag and drop needs the `tkinterdnd2` package (listed in `requirements.txt`); without it the GUI still works with the "Fotoğraf Aç" button. GUI settings do not modify `config.py`.
 
 ---
 
-## Proje yapısı
+## Project structure
 
 ```
 ├── README.md
 ├── requirements.txt
 ├── models/
-│   ├── haarcascade_frontalface_default.xml   Haar Cascade modeli
-│   └── yolov11n-face.pt                      YOLO yüz modeli
-├── data/                       (depoda yok)
-│   ├── images/                 deneylerde kullanılan fotoğraflar
-│   └── labels/                 referans kutular, her fotoğraf için bir .txt
+│   ├── haarcascade_frontalface_default.xml   Haar Cascade model
+│   └── yolov11n-face.pt                      YOLO face model
+├── data/                       (not in the repository)
+│   ├── images/                 photos used in the experiments
+│   └── labels/                 ground-truth boxes, one .txt per photo
 ├── src/
-│   ├── config.py               bütün sabit parametreler
-│   ├── dataset.py              fotoğraf ve etiket okuma/yazma
-│   ├── prepare_dataset.py      fotoğrafları hazırlama
-│   ├── label_tool.py           etiketleme aracı
-│   ├── enhance.py              görüntü iyileştirme yöntemleri
-│   ├── verify_hist_eq.py       histogram eşitleme doğrulaması
-│   ├── detectors.py            Haar Cascade ve YOLOv11n-face
-│   ├── metrics.py              IoU, eşleştirme, Precision / Recall / F1
-│   ├── run_experiments.py      bütün deneyler
-│   ├── make_figures.py         grafikler
-│   ├── flowchart.py            akış şeması
-│   ├── demo_detect.py          tek fotoğrafta tespit
-│   ├── demo_enhance.py         tek fotoğrafta iyileştirme ve histogram
-│   ├── demo_metrics.py         metrik hesabı örneği
-│   └── arayuz.py               masaüstü arayüzü
-├── results/                    (depoda yok) deney çıktıları
-└── docs/akis_semasi.png        akış şeması
+│   ├── config.py               all fixed parameters
+│   ├── dataset.py              photo and label I/O
+│   ├── prepare_dataset.py      photo preparation
+│   ├── label_tool.py           labeling tool
+│   ├── enhance.py              image enhancement methods
+│   ├── verify_hist_eq.py       histogram equalization check
+│   ├── detectors.py            Haar Cascade and YOLOv11n-face
+│   ├── metrics.py              IoU, matching, precision / recall / F1
+│   ├── run_experiments.py      all experiments
+│   ├── make_figures.py         figures
+│   ├── flowchart.py            flowchart
+│   ├── demo_detect.py          detection on a single photo
+│   ├── demo_enhance.py         enhancement and histograms on a single photo
+│   ├── demo_metrics.py         metric calculation example
+│   └── arayuz.py               desktop GUI
+├── results/                    (not in the repository) experiment outputs
+└── docs/akis_semasi.png        flowchart
 ```
 
-### Çıktı dosyaları (`results/`)
+### Output files (`results/`)
 
-| Dosya | İçerik |
+| File | Contents |
 |---|---|
-| `summary.csv` | 8 deneyin özeti (Precision, Recall, F1, MAE, süre) |
-| `summary_by_condition.csv` | aynı özet, koşul bazında |
-| `per_image.csv` | her fotoğrafın her deneydeki gerçek/tahmin sayısı, TP/FP/FN, sayma hatası, süreler |
-| `predictions.csv` | her tahmin kutusu (`x1 y1 x2 y2`), skoru, eşleşip eşleşmediği ve IoU değeri |
-| `image_stats.csv` | her sürümün ortalama parlaklık, kontrast (gri std) ve entropi değeri |
-| `run_info.json` | parametreler, model kaynakları, kütüphane sürümleri, makine bilgisi |
-| `vis/<dedektör>/<sürüm>/` | kutuları çizilmiş görüntüler (yeşil: referans, mavi: doğru tespit, kırmızı: yanlış tespit, turuncu: kaçırılan yüz) |
-| `figures/` | rapordaki grafikler |
+| `summary.csv` | summary of the 8 experiments (precision, recall, F1, MAE, time) |
+| `summary_by_condition.csv` | the same summary per condition |
+| `per_image.csv` | ground-truth/predicted counts, TP/FP/FN, counting error and times for every photo and experiment |
+| `predictions.csv` | every predicted box (`x1 y1 x2 y2`), its score, whether it matched, and its IoU |
+| `image_stats.csv` | mean brightness, contrast (grayscale std) and entropy of every version |
+| `run_info.json` | parameters, model sources, library versions, machine info |
+| `vis/<detector>/<version>/` | images with boxes drawn (green: ground truth, blue: true positive, red: false positive, orange: missed face) |
+| `figures/` | figures used in the report |
 
 ---
 
-## Kullanılan hazır modeller
+## Pretrained models
 
-| Model | Ayrıntı | Kaynak |
+| Model | Details | Source |
 |---|---|---|
-| Haar Cascade (Viola–Jones) | `haarcascade_frontalface_default.xml` · 24×24 pencere, 25 aşama, 2913 zayıf sınıflandırıcı | [OpenCV](https://github.com/opencv/opencv/tree/4.x/data/haarcascades) |
-| YOLOv11n-face | `yolov11n-face.pt` · sürüm 1.0.0 · ≈2.6 milyon parametre · yalnızca `face` sınıfı · WIDER FACE ile eğitilmiş | [akanametov/yolo-face](https://github.com/akanametov/yolo-face) |
-| Ultralytics | YOLO modellerini çalıştıran kütüphane | [ultralytics/ultralytics](https://github.com/ultralytics/ultralytics) |
+| Haar Cascade (Viola–Jones) | `haarcascade_frontalface_default.xml` · 24×24 window, 25 stages, 2913 weak classifiers | [OpenCV](https://github.com/opencv/opencv/tree/4.x/data/haarcascades) |
+| YOLOv11n-face | `yolov11n-face.pt` · release 1.0.0 · ≈2.6M parameters · single `face` class · trained on WIDER FACE | [akanametov/yolo-face](https://github.com/akanametov/yolo-face) |
+| Ultralytics | library used to run YOLO models | [ultralytics/ultralytics](https://github.com/ultralytics/ultralytics) |
 
-YOLO modeli doğrudan indirme adresi: <https://github.com/akanametov/yolo-face/releases/download/1.0.0/yolov11n-face.pt>
+Direct download of the YOLO model: <https://github.com/akanametov/yolo-face/releases/download/1.0.0/yolov11n-face.pt>
 
-## Sabit deney ayarları (`src/config.py`)
+## Fixed experiment settings (`src/config.py`)
 
-| Parametre | Değer |
+| Parameter | Value |
 |---|---|
-| Görüntü boyutu | uzun kenar 1280 px (en-boy oranı korunur) |
-| Parlaklık / kontrast | `g = 1.4 · f + 30`, 0–255 aralığına kırpılır (elle yazıldı) |
-| Histogram eşitleme | YCrCb'nin Y kanalında, CDF tabanlı (elle yazıldı, `cv2.equalizeHist` kullanılmadı) |
-| CLAHE | YCrCb'nin Y kanalında, clipLimit 2.0, karo 8×8 (`cv2.createCLAHE`) |
-| Haar Cascade | scaleFactor 1.1, minNeighbors 5, minSize 24×24, gri görüntü |
+| Image size | long side 1280 px (aspect ratio kept) |
+| Brightness / contrast | `g = 1.4 · f + 30`, clipped to 0–255 (hand-written) |
+| Histogram equalization | on the Y channel of YCrCb, CDF-based (hand-written, no `cv2.equalizeHist`) |
+| CLAHE | on the Y channel of YCrCb, clip limit 2.0, 8×8 tiles (`cv2.createCLAHE`) |
+| Haar Cascade | scaleFactor 1.1, minNeighbors 5, minSize 24×24, grayscale input |
 | YOLOv11n-face | conf 0.25, NMS IoU 0.45, imgsz 640, CPU |
-| Eşleştirme | IoU ≥ 0.50, bire bir, açgözlü (IoU'ya göre sıralı) |
-| Süre ölçümü | 3 tekrar ortalaması, ısınma çağrısından sonra; `infer_ms` = yalnızca dedektör, `e2e_ms` = iyileştirme + dedektör |
+| Matching | IoU ≥ 0.50, one-to-one, greedy (sorted by IoU) |
+| Timing | mean of 3 runs after a warm-up call; `infer_ms` = detector only, `e2e_ms` = enhancement + detector |
 
-Parametreler test görüntülerine göre ayarlanmadı; bütün fotoğraflarda ve bütün deneylerde aynıdır. Dedektörler deterministiktir.
+Parameters were not tuned on the test images; they are the same for every photo and every experiment. Both detectors are deterministic.
 
-## Elle yazılan algoritmalar
+## Hand-written algorithms
 
-`src/enhance.py` içinde hazır fonksiyon kullanılmadan yazıldı:
+Implemented in `src/enhance.py` without built-in functions:
 
-- `equalize_hist_gray()`: histogram → kümülatif dağılım (CDF) → dönüşüm tablosu → piksel eşleme. `src/verify_hist_eq.py` ile `cv2.equalizeHist` sonucuyla piksel piksel aynı olduğu doğrulandı.
-- `brightness_contrast()`: doğrusal nokta işlemi `g = α·f + β`.
+- `equalize_hist_gray()`: histogram → cumulative distribution (CDF) → lookup table → pixel mapping. `src/verify_hist_eq.py` confirms the output is pixel-for-pixel identical to `cv2.equalizeHist`.
+- `brightness_contrast()`: linear point operation `g = α·f + β`.
 
 ---
 
-## Yapay zekâ kullanımı
+## Ethics and privacy
 
-Kaynak kodun ve belgelerin hazırlanmasında Claude (Anthropic) yapay zekâ asistanından yararlanıldı. Kod okundu, çalıştırıldı ve bütün sonuçlar kendi deneylerimden elde edildi; etiketleme elle yapıldı.
-
-## Etik ve gizlilik
-
-Fotoğraflar yalnızca proje sahibini ve bilgilendirilmiş onay veren bir kişiyi içerir; çocuk görüntüsü yoktur. EXIF bilgileri silinmiştir ve fotoğraflar bu depoda paylaşılmamıştır. Yüz tanıma veya kimlik etiketleme yapılmamıştır; yalnızca "yüz var" kutusu çizilmiştir.
+The photos show only the project author and one person who gave informed consent; no children are included. EXIF metadata was removed and the photos are not shared in this repository. No face recognition or identity labeling is performed; only "face present" boxes are drawn.
