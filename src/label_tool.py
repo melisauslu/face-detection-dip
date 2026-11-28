@@ -12,7 +12,7 @@ Kontroller:
     b                 : KAYDET ve önceki görüntü
     q / Esc           : KAYDET ve çık
 
-Kurallar (rapora da yazın):
+Kurallar
   - Görünen HER yüz işaretlenir: yan dönük, yarısı örtülü, karanlıkta zor seçilen dahil.
   - Kutu alından çeneye, kulaktan kulağa uzanır; tüm görüntülerde aynı mantık.
   - Bir kişinin yüzü hiç görünmüyorsa (sadece saç/ense) işaretlenmez.
